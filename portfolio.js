@@ -23,6 +23,26 @@ style.textContent = `
 @media(max-width:600px){.pm-header,.pm-body{padding:16px}.project-modal{width:calc(100% - 20px);max-height:94dvh}}
 `;
 document.head.append(style);
+
+const viewer=document.createElement('dialog');
+viewer.className='pv';
+viewer.setAttribute('aria-label','Full image');
+viewer.innerHTML='<div class="pvbar"><button data-a="prev">‹ Previous</button><span></span><button data-a="next">Next ›</button><button data-a="zoom">Zoom +</button><button data-a="out">Zoom −</button><a target="_blank" rel="noopener">Original</a><button data-a="close" aria-label="Close image">×</button></div><div class="pvstage"><img alt="Project screenshot"></div>';
+document.body.append(viewer);
+style.textContent += '.pm-images img{cursor:zoom-in}.pv{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#0f172a;color:white}.pv[open]{display:flex;flex-direction:column}.pv::backdrop{background:#0f172a}.pvbar{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;background:#1e293b}.pvbar button,.pvbar a{background:#334155;color:white;border:1px solid #64748b;border-radius:8px;padding:9px;font:inherit;cursor:pointer}.pvstage{flex:1;min-height:0;overflow:auto;display:grid;place-items:center}.pvstage img{max-width:100%;max-height:calc(100dvh - 110px);object-fit:contain;cursor:zoom-in}.pvstage.zoomed{display:block}.pvstage.zoomed img{max-width:none;max-height:none;cursor:zoom-out}';
+let pics=[],idx=0,zoom=1,origin;
+const stage=viewer.querySelector('.pvstage'), photo=stage.querySelector('img');
+function scale(){stage.classList.toggle('zoomed',zoom>1);photo.style.width=zoom>1?Math.round(Math.min(photo.naturalWidth||stage.clientWidth,stage.clientWidth)*zoom)+'px':'';photo.style.height='auto';}
+function show(i){idx=(i+pics.length)%pics.length;zoom=1;scale();photo.src=pics[idx];viewer.querySelector('a').href=photo.src;viewer.querySelector('span').textContent=(idx+1)+' / '+pics.length;stage.scrollTop=stage.scrollLeft=0;}
+function openPic(img){const all=[...dialog.querySelectorAll('.pm-images img')];pics=all.map(x=>x.src);origin=img;show(all.indexOf(img));viewer.showModal();}
+dialog.addEventListener('click',e=>{if(e.target.matches('.pm-images img'))openPic(e.target);});
+dialog.addEventListener('keydown',e=>{if(e.target.matches('.pm-images img')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPic(e.target);}});
+viewer.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='close')viewer.close();if(a==='prev')show(idx-1);if(a==='next')show(idx+1);if(a==='zoom'){zoom=Math.min(4,zoom+.5);scale();}if(a==='out'){zoom=Math.max(1,zoom-.5);scale();}});
+viewer.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();show(idx-1);}if(e.key==='ArrowRight'){e.preventDefault();show(idx+1);}});
+viewer.addEventListener('close',()=>origin?.focus({preventScroll:true}));
+photo.addEventListener('load',scale);
+photo.addEventListener('click',()=>{zoom=zoom>1?1:2;scale();});
+
 let opener, previousOverflow;
 dialog.querySelector('.pm-close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
@@ -33,6 +53,7 @@ function openProject(p,button){
   dialog.querySelector('h2').textContent=p.title||'Project details';
   const images=[...new Set([p.cover_url,...(Array.isArray(p.gallery)?p.gallery:[])].filter(Boolean))];
   dialog.querySelector('.pm-body').innerHTML='<p>'+esc(p.description||'')+'</p>'+(p.metrics?'<strong>'+esc(p.metrics)+'</strong>':'')+(images.length?'<h3>Project gallery</h3><div class="pm-images">'+images.map((u,i)=>'<img src="'+esc(u)+'" alt="'+esc(p.title)+' — image '+(i+1)+'">').join('')+'</div>':'');
+  dialog.querySelectorAll('.pm-images img').forEach(img=>{img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('title','Click to view full image');});
   previousOverflow=document.body.style.overflow;
   dialog.showModal();
   document.body.style.overflow='hidden';
