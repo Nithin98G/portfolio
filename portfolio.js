@@ -78,7 +78,7 @@ if(target){
  const cover=p.cover_url||(Array.isArray(p.gallery)?p.gallery[0]:'');
  const img=cover?'<img loading="lazy" class="project-cover" src="'+esc(cover)+'" alt="'+esc(p.title)+'">':'';
  const metric=p.metrics?'<strong>'+esc(p.metrics)+'</strong>':'';
- return '<article class="project cms-project">'+img+'<div class="project-kicker">'+esc(p.category||'Case study')+(p.featured?' · Featured':'')+'</div><h3>'+esc(p.title)+'</h3><p class="project-company">'+esc(p.company||'')+'</p><p class="project-summary">'+esc(p.description||'')+'</p>'+metric+'<button type="button" class="button secondary pm-open" data-project="'+i+'">Explore case study →</button></article>';
+ return '<article class="project cms-project">'+img+'<div class="project-kicker">'+(p.featured?'Featured':'')+'</div><h3>'+esc(p.title)+'</h3><p class="project-company">'+esc(p.company||'')+'</p><p class="project-summary">'+esc(p.description||'')+'</p>'+metric+'<button type="button" class="button secondary pm-open" data-project="'+i+'">Explore case study →</button></article>';
  }).join('');
  target.addEventListener('click',e=>{const button=e.target.closest('.pm-open');if(button)openProject(projects[Number(button.dataset.project)],button);});
  }
