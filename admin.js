@@ -14,7 +14,14 @@ $('logout').onclick=async()=>{await supabase.auth.signOut();setSession(null);};
 $('new-project').onclick=()=>openEditor();
 $('close-editor').onclick=closeEditor;
 function openEditor(p={}){resetUploads();$('project-form').reset();editor.classList.remove('hidden');$('editor-title').textContent=p.id?'Edit project':'New project';$('project-id').value=p.id||'';for(const key of ['title','company','category','description','problem','solution','results','metrics','start_date','end_date'])$(key==='start_date'?'start-date':key==='end_date'?'end-date':key).value=p[key]||'';$('skills').value=(p.skills||[]).join(', ');$('featured').checked=!!p.featured;$('published').checked=!!p.published;coverUrl=p.cover_url||'';galleryUrls=Array.isArray(p.gallery)?[...p.gallery]:[];renderPreviews();window.scrollTo({top:editor.offsetTop-20,behavior:'smooth'});}
-function renderPreviews(){$('cover-preview').innerHTML=coverUrl?'<img src="'+coverUrl+'" alt="Cover preview">':'';$('gallery-preview').innerHTML=galleryUrls.map(url=>'<img src="'+url+'" alt="Gallery preview">').join('');}
+function renderPreviews(){
+ const preview=(url,index)=>'<div style="display:inline-flex;flex-direction:column;gap:6px;margin:6px;max-width:180px;vertical-align:top"><img src="'+escapeHtml(url)+'" alt="Image preview"><button type="button" class="danger" data-remove-image="'+index+'">Remove image</button></div>';
+ $('cover-preview').innerHTML=coverUrl?preview(coverUrl,'cover'):'';
+ $('gallery-preview').innerHTML=galleryUrls.map((url,i)=>preview(url,i)).join('');
+}
+function removeImage(e){const button=e.target.closest('[data-remove-image]');if(!button)return;const index=button.dataset.removeImage;if(index==='cover'){coverUrl='';$('cover-file').value='';}else{galleryUrls.splice(Number(index),1);$('gallery-files').value='';}renderPreviews();message('Image removed. Save project to apply changes.');}
+$('cover-preview').addEventListener('click',removeImage);
+$('gallery-preview').addEventListener('click',removeImage);
 async function upload(file){const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'-');const path=Date.now()+'-'+safe;const {error}=await supabase.storage.from('project-images').upload(path,file,{upsert:false});if(error)throw error;return supabase.storage.from('project-images').getPublicUrl(path).data.publicUrl;}
 async function handleUpload(e,isCover){const files=[...e.target.files];e.target.value='';if(!files.length)return;const version=editorVersion;pending++;$('save-project').disabled=true;message('Uploading images…');try{for(const f of files){const url=await upload(f);if(version!==editorVersion)return;if(isCover)coverUrl=url;else galleryUrls.push(url);renderPreviews();}message('Images uploaded.');}catch(err){if(version===editorVersion)message(err.message);}finally{if(version===editorVersion){pending--; $('save-project').disabled=pending>0;}}}
 $('cover-file').onchange=e=>handleUpload(e,true);
