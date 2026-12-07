@@ -74,11 +74,23 @@ if(target){
  if(error){console.error('Portfolio projects failed to load:',error);target.innerHTML='<p>Projects are temporarily unavailable.</p>';}
  else{
  const projects=data||[];
- target.innerHTML=projects.map((p,i)=>{
- const img=p.cover_url?'<img class="project-cover" src="'+esc(p.cover_url)+'" alt="'+esc(p.title)+'">':'';
+ const controls=document.querySelector('#project-controls');
+ const search=controls.querySelector('input'), category=controls.querySelector('select'), featured=controls.querySelector('button'), count=controls.querySelector('output');
+ const categories=[...new Set(projects.map(p=>p.category).filter(Boolean))].sort();
+ categories.forEach(c=>category.add(new Option(c,c)));
+ let onlyFeatured=false;
+ function render(){
+ const query=search.value.trim().toLowerCase();
+ const filtered=projects.map((p,i)=>({p,i})).filter(({p})=>(!onlyFeatured||p.featured)&&(!category.value||p.category===category.value)&&(!query||[p.title,p.description,p.company,p.category,...(Array.isArray(p.skills)?p.skills:[])].join(' ').toLowerCase().includes(query)));
+ count.textContent=filtered.length+' of '+projects.length+' projects';
+ target.innerHTML=filtered.map(({p,i})=>{
+ const cover=p.cover_url||(Array.isArray(p.gallery)?p.gallery[0]:'');
+ const img=cover?'<img loading="lazy" class="project-cover" src="'+esc(cover)+'" alt="'+esc(p.title)+'">':'';
  const metric=p.metrics?'<strong>'+esc(p.metrics)+'</strong>':'';
- return '<article class="project cms-project">'+img+'<span>'+String(i+1).padStart(2,'0')+'</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.description||'')+'</p>'+metric+'<button type="button" class="button secondary pm-open" data-project="'+i+'">View project details</button></article>';
- }).join('');
+ return '<article class="project cms-project">'+img+'<div class="project-kicker">'+esc(p.category||'Case study')+(p.featured?' · Featured':'')+'</div><h3>'+esc(p.title)+'</h3><p class="project-company">'+esc(p.company||'')+'</p><p class="project-summary">'+esc(p.description||'')+'</p>'+metric+'<button type="button" class="button secondary pm-open" data-project="'+i+'">Explore case study →</button></article>';
+ }).join('')||'<p>No matching projects. Try another search or category.</p>';
+ }
+ search.addEventListener('input',render);category.addEventListener('change',render);featured.addEventListener('click',()=>{onlyFeatured=!onlyFeatured;featured.setAttribute('aria-pressed',String(onlyFeatured));render();});render();
  target.addEventListener('click',e=>{const button=e.target.closest('.pm-open');if(button)openProject(projects[Number(button.dataset.project)],button);});
  }
 }
