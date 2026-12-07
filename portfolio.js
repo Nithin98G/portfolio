@@ -22,6 +22,7 @@ style.textContent = `
 .pm-open{margin-top:14px;align-self:flex-start;border:0;cursor:pointer;font-family:inherit}
 @media(max-width:600px){.pm-header,.pm-body{padding:16px}.project-modal{width:calc(100% - 20px);max-height:94dvh}}
 `;
+style.textContent += '.pm-section{margin:0 0 24px;padding:18px 20px;border:1px solid #e2e8f0;border-radius:12px}.pm-section h3{font-size:18px;color:#0f172a;margin:0 0 10px}.pm-section p,.pm-section strong{margin:0}.pm-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.pm-meta span{background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}.pm-section .pm-meta{margin:0}';
 document.head.append(style);
 
 const viewer=document.createElement('dialog');
@@ -52,7 +53,15 @@ function openProject(p,button){
   opener=button;
   dialog.querySelector('h2').textContent=p.title||'Project details';
   const images=[...new Set([p.cover_url,...(Array.isArray(p.gallery)?p.gallery:[])].filter(Boolean))];
-  dialog.querySelector('.pm-body').innerHTML='<p>'+esc(p.description||'')+'</p>'+(p.metrics?'<strong>'+esc(p.metrics)+'</strong>':'')+(images.length?'<h3>Project gallery</h3><div class="pm-images">'+images.map((u,i)=>'<img src="'+esc(u)+'" alt="'+esc(p.title)+' — image '+(i+1)+'">').join('')+'</div>':'');
+  const section=(label,value)=>String(value??'').trim()?'<section class="pm-section"><h3>'+label+'</h3><p>'+esc(value)+'</p></section>':'';
+  const meta=[p.company,p.category,[p.start_date,p.end_date].filter(Boolean).join(' – ')].filter(Boolean);
+  const skills=Array.isArray(p.skills)?p.skills:[];
+  dialog.querySelector('.pm-body').innerHTML=
+    (meta.length?'<div class="pm-meta">'+meta.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+
+    section('Project overview',p.description)+section('Problem / Challenge',p.problem)+section('Solution / Approach',p.solution)+section('Results & Impact',p.results)+
+    (p.metrics?'<section class="pm-section"><h3>Key achievements & metrics</h3><strong>'+esc(p.metrics)+'</strong></section>':'')+
+    (skills.length?'<section class="pm-section"><h3>Skills & Technologies</h3><div class="pm-meta">'+skills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div></section>':'')+
+    (images.length?'<section class="pm-section"><h3>Project gallery</h3><p>Click any image to view it full screen.</p><div class="pm-images">'+images.map((u,i)=>'<img src="'+esc(u)+'" alt="'+esc(p.title)+' — image '+(i+1)+'">').join('')+'</div></section>':'');
   dialog.querySelectorAll('.pm-images img').forEach(img=>{img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('title','Click to view full image');});
   previousOverflow=document.body.style.overflow;
   dialog.showModal();
